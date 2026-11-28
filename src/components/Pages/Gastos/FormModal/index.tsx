@@ -28,6 +28,7 @@ import { todayISO } from "@/utils/date";
 import { formatCurrencyInput } from "@/utils/format";
 import { maskCurrency } from "@/utils/masks";
 import { parseCurrencyInput } from "@/utils/parse";
+import { Mic } from "lucide-react";
 import { ChangeEvent } from "react";
 import { Controller, SubmitHandler, useForm, useWatch } from "react-hook-form";
 import * as S from "./styles";
@@ -385,10 +386,12 @@ export const NewExpense = ({
   return (
     <FormWrapper onSubmit={handleSubmit(onSubmit, handleInvalid)}>
       {draft && (
-        <S.Transcript>
-          <span>Você falou</span>
-          <p>“{draft.transcript}”</p>
-        </S.Transcript>
+        <S.VoiceNote>
+          <Mic size={15} />
+          <span>
+            Registrado por voz: <em>“{draft.transcript}”</em>
+          </span>
+        </S.VoiceNote>
       )}
       {missingAccounts && (
         <S.Notice>
