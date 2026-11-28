@@ -32,8 +32,12 @@ export const useDraftsReview = () => {
   const openDraftsList = () => {
     openModal({
       title: "Gastos para revisar",
-      render: () =>
-        createElement(DraftsList, { onReview: openReview, onDiscard: discard }),
+      render: (close) =>
+        createElement(DraftsList, {
+          onReview: openReview,
+          onDiscard: discard,
+          onClose: close,
+        }),
     });
   };
 

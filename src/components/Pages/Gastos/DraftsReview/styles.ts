@@ -1,4 +1,5 @@
 import { styled } from "styled-components";
+import { thinScrollbar } from "@/styles/scrollbar";
 
 export const Wrapper = styled.div`
   width: 100%;
@@ -17,6 +18,15 @@ export const List = styled.div`
   flex-direction: column;
   gap: 0.5rem;
   width: 100%;
+  max-height: min(26rem, 55vh);
+  padding-right: 0.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  ${thinScrollbar}
+
+  > * {
+    flex-shrink: 0;
+  }
 `;
 
 export const Item = styled.div`
@@ -63,11 +73,6 @@ export const Details = styled.span`
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => theme.colors.textSecondary};
-`;
-
-export const Missing = styled.span`
-  font-size: 0.75rem;
-  color: ${({ theme }) => theme.colors.warning};
 `;
 
 export const Actions = styled.div`
@@ -118,6 +123,12 @@ export const DiscardButton = styled.button`
     outline: 2px solid ${({ theme }) => theme.colors.primaryText};
     outline-offset: 2px;
   }
+`;
+
+export const Footer = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.25rem;
 `;
 
 export const Dot = styled.span`
