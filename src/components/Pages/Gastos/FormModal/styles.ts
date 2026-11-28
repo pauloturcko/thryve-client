@@ -21,6 +21,30 @@ export const Notice = styled.p`
   border: 1px solid ${({ theme }) => `${theme.colors.warning}40`};
 `;
 
+export const Transcript = styled.div`
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background-color: ${({ theme }) => theme.colors.surfaceElevated};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+
+  span {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: ${({ theme }) => theme.colors.textMuted};
+  }
+
+  p {
+    font-size: 0.95rem;
+    font-style: italic;
+  }
+`;
+
 export const Actions = styled.div`
   width: 100%;
   display: flex;

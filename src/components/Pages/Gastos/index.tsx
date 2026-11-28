@@ -19,14 +19,17 @@ import {
 import { useModalContext } from "@/contexts/ModalContext";
 import { useCategory } from "@/hooks/useCategory";
 import { useConfirm } from "@/hooks/useConfirm";
+import { useToastContext } from "@/contexts/ToastContext";
+import { useDraftsReview } from "@/hooks/useDraftsReview";
 import { useExpense, useExpensesList } from "@/hooks/useExpense";
 import { usePaymentPreference } from "@/hooks/usePaymentPreference";
 import { Expense } from "@/services/gastos/ExpenseService/types";
 import { currentMonth, formatDateBR } from "@/utils/date";
 import { parseOptionalNumber, sumAmounts } from "@/utils/parse";
 import { CircleCheck, Clock, Plus, TrendingDown } from "lucide-react";
-import { useState } from "react";
-import { useTheme } from "styled-components";
+import { useEffect, useRef, useState } from "react";
+import { styled, useTheme } from "styled-components";
+import { DraftsReviewButton } from "./DraftsReview";
 import { ExpensesTable } from "./ExpensesTable";
 import { NewExpense } from "./FormModal";
 import { useFormatCurrency } from "@/hooks/useFormatCurrency";
@@ -68,10 +71,22 @@ export const GastosPage = () => {
   const { openModal } = useModalContext();
   const { confirm } = useConfirm();
   const { updateExpense, deleteExpense } = useExpense();
+  const { dispatchToast } = useToastContext();
+  const { pendingCount, openDraftsList } = useDraftsReview();
   const { loadAllCategories } = useCategory();
   const { loadPaymentPreferences } = usePaymentPreference();
   const [month, setMonth] = useState(currentMonth);
   const [filters, setFilters] = useState(initialFilters);
+  const warnedAboutDrafts = useRef(false);
+
+  useEffect(() => {
+    if (warnedAboutDrafts.current || pendingCount === 0) return;
+    warnedAboutDrafts.current = true;
+    dispatchToast({
+      type: "warning",
+      message: `Você tem ${pluralize(pendingCount, "gasto", "gastos")} para revisar`,
+    });
+  }, [pendingCount, dispatchToast]);
 
   const loadExpenses = useExpensesList({
     month,
@@ -155,12 +170,20 @@ export const GastosPage = () => {
       title="Gastos"
       description="Acompanhe seus gastos do mês"
       action={
-        <SpecularButton
-          size="sm"
-          onClick={handleCreate}
-        >
-          <Plus size={18} /> Novo Gasto
-        </SpecularButton>
+        <HeaderActions>
+          {pendingCount > 0 && (
+            <DraftsReviewButton
+              count={pendingCount}
+              onClick={openDraftsList}
+            />
+          )}
+          <SpecularButton
+            size="sm"
+            onClick={handleCreate}
+          >
+            <Plus size={18} /> Novo Gasto
+          </SpecularButton>
+        </HeaderActions>
       }
     >
       <TransactionsBoard
@@ -286,3 +309,9 @@ export const GastosPage = () => {
     </PageWrapper>
   );
 };
+
+const HeaderActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+`;
