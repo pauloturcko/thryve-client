@@ -15,7 +15,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-const EXPENSES_QUERY_KEY = ["Expenses-LoadAll"];
+export const EXPENSES_QUERY_KEY = ["Expenses-LoadAll"];
 
 export function useExpense() {
   const { dispatchToast } = useToastContext();

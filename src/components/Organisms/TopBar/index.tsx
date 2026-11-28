@@ -3,10 +3,15 @@
 import Link from "next/link";
 import { styled } from "styled-components";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
+import {
+  Moon02Icon,
+  Notification03Icon,
+  Sun03Icon,
+} from "@hugeicons/core-free-icons";
 import { Logo } from "@/components/Atoms/Logo";
 import { Avatar } from "@/components/Atoms/Avatar";
 import { useThemeMode } from "@/contexts/ThemeModeContext";
+import { useDraftsReview } from "@/hooks/useDraftsReview";
 import { useSystemPreferences } from "@/hooks/useSystemPreferences";
 import { useUser } from "@/hooks/useUser";
 
@@ -25,6 +30,11 @@ export const TopBar = () => {
   const nextMode = mode === "dark" ? "light" : "dark";
   const themeLabel =
     nextMode === "light" ? "Ativar tema claro" : "Ativar tema escuro";
+  const { pendingCount, openDraftsList } = useDraftsReview();
+  const notificationsLabel =
+    pendingCount > 0
+      ? `Notificações: ${pendingCount} ${pendingCount === 1 ? "gasto" : "gastos"} para revisar`
+      : "Notificações";
 
   return (
     <Bar>
@@ -36,6 +46,19 @@ export const TopBar = () => {
       </Link>
       {user && (
         <Actions>
+          <NotificationsButton
+            type="button"
+            onClick={openDraftsList}
+            aria-label={notificationsLabel}
+            title={notificationsLabel}
+          >
+            <HugeiconsIcon
+              icon={Notification03Icon}
+              size={18}
+              strokeWidth={1.7}
+            />
+            {pendingCount > 0 && <PendingDot aria-hidden="true" />}
+          </NotificationsButton>
           <ThemeButton
             type="button"
             onClick={() => changeThemeMode(nextMode)}
@@ -105,6 +128,21 @@ const ThemeButton = styled.button`
     outline: 2px solid ${({ theme }) => theme.colors.primaryText};
     outline-offset: 2px;
   }
+`;
+
+const NotificationsButton = styled(ThemeButton)`
+  position: relative;
+`;
+
+const PendingDot = styled.span`
+  position: absolute;
+  top: 0.4rem;
+  right: 0.45rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background-color: ${({ theme }) => theme.colors.warning};
+  box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.background};
 `;
 
 const UserChip = styled(Link)`

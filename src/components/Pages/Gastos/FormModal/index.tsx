@@ -20,12 +20,15 @@ import { useBankAccount } from "@/hooks/useBankAccount";
 import { useCard } from "@/hooks/useCard";
 import { useCategory } from "@/hooks/useCategory";
 import { useExpense } from "@/hooks/useExpense";
+import { useExpenseDraft } from "@/hooks/useExpenseDraft";
 import { usePaymentPreference } from "@/hooks/usePaymentPreference";
+import { ExpenseDraft } from "@/services/gastos/ExpenseDraftService/types";
 import { Expense } from "@/services/gastos/ExpenseService/types";
 import { todayISO } from "@/utils/date";
 import { formatCurrencyInput } from "@/utils/format";
 import { maskCurrency } from "@/utils/masks";
 import { parseCurrencyInput } from "@/utils/parse";
+import { Mic } from "lucide-react";
 import { ChangeEvent } from "react";
 import { Controller, SubmitHandler, useForm, useWatch } from "react-hook-form";
 import * as S from "./styles";
@@ -51,15 +54,40 @@ type NewExpenseFormData = {
 const requiredMessage = "Campo obrigatório";
 const placeholderOption = { value: "", label: "Selecione" };
 
+const optionalId = (id: number | null) => (id ? String(id) : "");
+
+const draftDefaults = (draft: ExpenseDraft): NewExpenseFormData => ({
+  descricao: draft.description ?? "",
+  tipo: String(draft.expenseKind ?? ExpenseKind.Variavel),
+  valor: draft.amount ? formatCurrencyInput(Number(draft.amount)) : "",
+  compra: String(PurchaseMode.AVista),
+  parcelas: "2",
+  data: draft.date ?? todayISO(),
+  vencimento: "",
+  status: String(
+    draft.paymentMethodId === PaymentMethod.CartaoCredito
+      ? TransactionStatus.Pendente
+      : TransactionStatus.Pago
+  ),
+  categoria: optionalId(draft.categoryId),
+  conta: optionalId(draft.bankAccountId),
+  formaPagamento: optionalId(draft.paymentMethodId),
+  cartao: optionalId(draft.cardId),
+  observacoes: "",
+});
+
 export const NewExpense = ({
   onClose,
   expense,
+  draft,
 }: {
   onClose: () => void;
   expense?: Expense;
+  draft?: ExpenseDraft;
 }) => {
   const formatCurrency = useFormatCurrency();
   const { createExpense, updateExpense } = useExpense();
+  const { confirmDraft } = useExpenseDraft();
   const { loadAllCategories } = useCategory();
   const { loadAllBankAccounts } = useBankAccount();
   const { loadPaymentPreferences } = usePaymentPreference();
@@ -72,39 +100,41 @@ export const NewExpense = ({
     handleSubmit,
     formState: { errors },
   } = useForm<NewExpenseFormData>({
-    defaultValues: expense
-      ? {
-          descricao: expense.description,
-          tipo: String(expense.expenseKind),
-          valor: formatCurrencyInput(Number(expense.amount)),
-          compra: String(PurchaseMode.AVista),
-          parcelas: "2",
-          data: expense.date,
-          vencimento: expense.dueDate ?? "",
-          status: String(expense.status),
-          categoria: String(expense.categoryId),
-          conta: String(expense.bankAccountId),
-          formaPagamento: expense.paymentMethodId
-            ? String(expense.paymentMethodId)
-            : "",
-          cartao: expense.cardId ? String(expense.cardId) : "",
-          observacoes: expense.notes ?? "",
-        }
-      : {
-          descricao: "",
-          tipo: String(ExpenseKind.Variavel),
-          valor: "",
-          compra: String(PurchaseMode.AVista),
-          parcelas: "2",
-          data: todayISO(),
-          vencimento: "",
-          status: String(TransactionStatus.Pendente),
-          categoria: "",
-          conta: "",
-          formaPagamento: "",
-          cartao: "",
-          observacoes: "",
-        },
+    defaultValues: draft
+      ? draftDefaults(draft)
+      : expense
+        ? {
+            descricao: expense.description,
+            tipo: String(expense.expenseKind),
+            valor: formatCurrencyInput(Number(expense.amount)),
+            compra: String(PurchaseMode.AVista),
+            parcelas: "2",
+            data: expense.date,
+            vencimento: expense.dueDate ?? "",
+            status: String(expense.status),
+            categoria: String(expense.categoryId),
+            conta: String(expense.bankAccountId),
+            formaPagamento: expense.paymentMethodId
+              ? String(expense.paymentMethodId)
+              : "",
+            cartao: expense.cardId ? String(expense.cardId) : "",
+            observacoes: expense.notes ?? "",
+          }
+        : {
+            descricao: "",
+            tipo: String(ExpenseKind.Variavel),
+            valor: "",
+            compra: String(PurchaseMode.AVista),
+            parcelas: "2",
+            data: todayISO(),
+            vencimento: "",
+            status: String(TransactionStatus.Pendente),
+            categoria: "",
+            conta: "",
+            formaPagamento: "",
+            cartao: "",
+            observacoes: "",
+          },
   });
 
   const descricao = register("descricao", {
@@ -329,17 +359,40 @@ export const NewExpense = ({
       return;
     }
 
+    const installmentsPayload = isInstallment
+      ? Number(formData.parcelas)
+      : undefined;
+
+    if (draft) {
+      confirmDraft.mutate(
+        { draftId: draft.id, ...payload, installments: installmentsPayload },
+        { onSuccess: () => onClose() }
+      );
+      return;
+    }
+
     createExpense.mutate(
-      {
-        ...payload,
-        installments: isInstallment ? Number(formData.parcelas) : undefined,
-      },
+      { ...payload, installments: installmentsPayload },
       { onSuccess: () => onClose() }
     );
   };
 
+  const submitLabel = draft
+    ? "Confirmar gasto"
+    : isEditMode
+      ? "Atualizar"
+      : "Salvar";
+
   return (
     <FormWrapper onSubmit={handleSubmit(onSubmit, handleInvalid)}>
+      {draft && (
+        <S.VoiceNote>
+          <Mic size={15} />
+          <span>
+            Registrado por voz: <em>“{draft.transcript}”</em>
+          </span>
+        </S.VoiceNote>
+      )}
       {missingAccounts && (
         <S.Notice>
           Cadastre uma conta em Configurações › Contas antes de lançar gastos.
@@ -497,7 +550,7 @@ export const NewExpense = ({
         {...observacoes}
       />
       <S.Actions>
-        <Button type="submit">{isEditMode ? "Atualizar" : "Salvar"}</Button>
+        <Button type="submit">{submitLabel}</Button>
         <Button
           variant="cancel"
           onClick={onClose}

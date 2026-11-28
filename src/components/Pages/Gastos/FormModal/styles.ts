@@ -21,6 +21,25 @@ export const Notice = styled.p`
   border: 1px solid ${({ theme }) => `${theme.colors.warning}40`};
 `;
 
+export const VoiceNote = styled.p`
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: ${({ theme }) => theme.colors.textSecondary};
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 0.15rem;
+  }
+
+  em {
+    color: ${({ theme }) => theme.colors.textPrimary};
+  }
+`;
+
 export const Actions = styled.div`
   width: 100%;
   display: flex;
