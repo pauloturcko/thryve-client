@@ -1,5 +1,6 @@
 import { useToastContext } from "@/contexts/ToastContext";
 import { BANK_ACCOUNTS_QUERY_KEY } from "@/hooks/useBankAccount";
+import { CREDIT_SUMMARY_QUERY_KEY } from "@/hooks/useCreditSummary";
 import {
   createExpenseService,
   deleteExpenseService,
@@ -25,6 +26,7 @@ export function useExpense() {
     dispatchToast({ type: "success", message });
     queryClient.invalidateQueries({ queryKey: EXPENSES_QUERY_KEY });
     queryClient.invalidateQueries({ queryKey: BANK_ACCOUNTS_QUERY_KEY });
+    queryClient.invalidateQueries({ queryKey: CREDIT_SUMMARY_QUERY_KEY });
   };
 
   const handleError = (error: Error, fallback: string) => {

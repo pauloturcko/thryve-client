@@ -25,6 +25,9 @@ import { usePaymentPreference } from "@/hooks/usePaymentPreference";
 import { ExpenseDraft } from "@/services/gastos/ExpenseDraftService/types";
 import { Expense } from "@/services/gastos/ExpenseService/types";
 import { todayISO } from "@/utils/date";
+import { useToastContext } from "@/contexts/ToastContext";
+import { useCreditSummary } from "@/hooks/useCreditSummary";
+import { capStatus } from "@/utils/spending-cap";
 import { formatCurrencyInput } from "@/utils/format";
 import { maskCurrency } from "@/utils/masks";
 import { parseCurrencyInput } from "@/utils/parse";
@@ -176,6 +179,7 @@ export const NewExpense = ({
   const purchaseMode = useWatch({ control, name: "compra" });
   const installments = Number(useWatch({ control, name: "parcelas" })) || 0;
   const amount = parseCurrencyInput(useWatch({ control, name: "valor" }));
+  const selectedDate = useWatch({ control, name: "data" }) || todayISO();
 
   const preferences = loadPaymentPreferences.data ?? [];
   const selectedPreference = preferences.find(
@@ -251,7 +255,32 @@ export const NewExpense = ({
   const lockedAccountName = bankAccounts.find(
     (account) => account.id === lockedAccountId
   )?.name;
-  const showAccount = requiresCard ? !!selectedCard : !!selectedMethod;
+  const showAccount =
+    (requiresCard ? !!selectedCard : !!selectedMethod) && !lockedAccountId;
+
+  const { dispatchToast } = useToastContext();
+  const capMonth = selectedDate.slice(0, 7);
+  const tracksCap = isCreditCard && !!selectedCard?.spendingCap;
+  const creditSummary = useCreditSummary(capMonth, tracksCap);
+  const cardSummary = creditSummary.data?.cards.find(
+    (card) => card.id === selectedCard?.id
+  );
+  const countedBefore =
+    isEditMode &&
+    expense?.cardId === selectedCard?.id &&
+    expense?.paymentMethodId === PaymentMethod.CartaoCredito &&
+    expense?.date.startsWith(capMonth)
+      ? Number(expense.amount)
+      : 0;
+  const monthShare =
+    isInstallment && installments >= 2 ? amount / installments : amount;
+  const projectedSpent = cardSummary
+    ? Number(cardSummary.monthSpent) - countedBefore + monthShare
+    : 0;
+  const cap =
+    tracksCap && cardSummary
+      ? capStatus(projectedSpent, cardSummary.spendingCap)
+      : null;
 
   const occupiesLimit =
     isCreditCard && selectedStatus === TransactionStatus.Pendente;
@@ -336,6 +365,19 @@ export const NewExpense = ({
     />
   );
 
+  const afterSave = () => {
+    if (cap && cap.level !== "ok" && selectedCard) {
+      dispatchToast({
+        type: "warning",
+        message:
+          cap.level === "over"
+            ? `Você passou do teto do ${selectedCard.name} este mês`
+            : `Você já usou ${Math.round(cap.ratio * 100)}% do teto do ${selectedCard.name}`,
+      });
+    }
+    onClose();
+  };
+
   const onSubmit: SubmitHandler<NewExpenseFormData> = (formData) => {
     const payload = {
       description: formData.descricao.trim(),
@@ -354,7 +396,7 @@ export const NewExpense = ({
     if (isEditMode && expense) {
       updateExpense.mutate(
         { id: expense.id, ...payload },
-        { onSuccess: () => onClose() }
+        { onSuccess: afterSave }
       );
       return;
     }
@@ -366,14 +408,14 @@ export const NewExpense = ({
     if (draft) {
       confirmDraft.mutate(
         { draftId: draft.id, ...payload, installments: installmentsPayload },
-        { onSuccess: () => onClose() }
+        { onSuccess: afterSave }
       );
       return;
     }
 
     createExpense.mutate(
       { ...payload, installments: installmentsPayload },
-      { onSuccess: () => onClose() }
+      { onSuccess: afterSave }
     );
   };
 
@@ -534,9 +576,26 @@ export const NewExpense = ({
       )}
       {lockedAccountName && (
         <S.Hint>
-          Conta vinculada ao cartão {selectedCard?.name}: {lockedAccountName}.
+          Este cartão está vinculado à conta {lockedAccountName}: o gasto entra
+          nela.
         </S.Hint>
       )}
+      {cap &&
+        cardSummary?.spendingCap &&
+        selectedCard &&
+        (cap.level === "ok" ? (
+          <S.Hint>
+            Teto do mês no {selectedCard.name}: {formatCurrency(projectedSpent)}{" "}
+            de {formatCurrency(Number(cardSummary.spendingCap))} com este gasto.
+          </S.Hint>
+        ) : (
+          <S.Notice>
+            {cap.level === "over" ? "Passa do teto" : "Perto do teto"} do{" "}
+            {selectedCard.name}: {formatCurrency(projectedSpent)} de{" "}
+            {formatCurrency(Number(cardSummary.spendingCap))} no mês com este
+            gasto ({Math.round(cap.ratio * 100)}%).
+          </S.Notice>
+        ))}
       {isInstallment && installments >= 2 && amount > 0 && (
         <S.Hint>
           {installments}x de {formatCurrency(amount / installments)}, uma por

@@ -14,6 +14,8 @@ import {
 import { MagicBento, MagicBentoItem } from "@/components/Organisms/MagicBento";
 import { formatDateBR, formatMonthLabel } from "@/utils/date";
 import { BalanceChart } from "./BalanceChart";
+import { CreditCardsTile } from "./CreditCardsTile";
+import { useCreditSummary } from "@/hooks/useCreditSummary";
 import { useDashboardData } from "./useDashboardData";
 import * as S from "./styles";
 import { useFormatCurrency } from "@/hooks/useFormatCurrency";
@@ -30,6 +32,7 @@ export const DashboardPage = () => {
   const { month, totals, changes, counts, balanceSeries, slices, upcoming } =
     useDashboardData();
   const monthLabel = formatMonthLabel(month);
+  const creditSummary = useCreditSummary(month).data;
 
   const delta = (change: number | null, goodWhenUp: boolean) => {
     if (change === null)
@@ -176,6 +179,15 @@ export const DashboardPage = () => {
         </>
       ),
     },
+    ...(creditSummary && creditSummary.cards.length > 0
+      ? [
+          {
+            id: "credit",
+            colSpan: 2,
+            content: <CreditCardsTile summary={creditSummary} />,
+          },
+        ]
+      : []),
     {
       id: "savings",
       background: theme.colors.accentCard,

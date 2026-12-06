@@ -2,6 +2,7 @@ import { http } from "@/http/http";
 import {
   CreateCardParams,
   Card,
+  CreditSummary,
   LoadAllCardsResponse,
   UpdateCardParams,
 } from "./types";
@@ -13,6 +14,7 @@ export const createCardService = {
     cardFlag,
     expiresIn,
     limit,
+    spendingCap,
     lastFourDigits,
     bankAccountId,
   }: CreateCardParams) =>
@@ -22,6 +24,7 @@ export const createCardService = {
       cardFlag,
       expiresIn,
       limit,
+      spendingCap,
       lastFourDigits,
       bankAccountId,
     }),
@@ -31,6 +34,15 @@ export const loadCardsService = {
   loadAll: async (): Promise<Card[]> => {
     const response = await http.get<LoadAllCardsResponse>("/cards/user-cards");
     return response.data.cards;
+  },
+};
+
+export const loadCreditSummaryService = {
+  load: async (month: string): Promise<CreditSummary> => {
+    const response = await http.get<CreditSummary>("/cards/credit-summary", {
+      params: { month },
+    });
+    return response.data;
   },
 };
 
