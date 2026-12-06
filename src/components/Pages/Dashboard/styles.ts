@@ -257,3 +257,66 @@ export const DueAmount = styled.span`
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => theme.colors.warning};
 `;
+
+export const Chips = styled.div`
+  display: flex;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+`;
+
+export const Chip = styled.button<{ $active: boolean }>`
+  flex-shrink: 0;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.onPrimary : theme.colors.textSecondary};
+  background: ${({ $active, theme }) =>
+    $active ? theme.colors.primary : "transparent"};
+  border: 1px solid
+    ${({ $active, theme }) => ($active ? "transparent" : theme.colors.border)};
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primaryText};
+    outline-offset: 2px;
+  }
+`;
+
+export const CapMeter = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+`;
+
+export const CapTrack = styled.div`
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: ${({ theme }) => theme.colors.surfaceElevated};
+`;
+
+export const CapFill = styled.span`
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+`;
+
+export const CapText = styled.p`
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme }) => theme.colors.textSecondary};
+`;

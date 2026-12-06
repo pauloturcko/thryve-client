@@ -1,6 +1,7 @@
 import { useToastContext } from "@/contexts/ToastContext";
 import { BANK_ACCOUNTS_QUERY_KEY } from "@/hooks/useBankAccount";
 import { EXPENSES_QUERY_KEY } from "@/hooks/useExpense";
+import { CREDIT_SUMMARY_QUERY_KEY } from "@/hooks/useCreditSummary";
 import {
   confirmExpenseDraftService,
   deleteExpenseDraftService,
@@ -29,6 +30,7 @@ export function useExpenseDraft() {
       queryClient.invalidateQueries({ queryKey: EXPENSE_DRAFTS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: EXPENSES_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: BANK_ACCOUNTS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: CREDIT_SUMMARY_QUERY_KEY });
     },
     onError: (error) => handleError(error, "Erro ao confirmar gasto"),
   });

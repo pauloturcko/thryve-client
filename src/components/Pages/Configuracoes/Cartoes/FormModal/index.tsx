@@ -8,6 +8,7 @@ import { useCard } from "@/hooks/useCard";
 import { Card } from "@/services/configuracoes/CardService/types";
 import { formatCurrencyInput, formatExpiryDate } from "@/utils/format";
 import { maskCurrency, maskDigitsOnly, maskExpiryDate } from "@/utils/masks";
+import { parseCurrencyInput } from "@/utils/parse";
 import { ChangeEvent } from "react";
 import { Controller, SubmitHandler, useForm, useWatch } from "react-hook-form";
 import * as S from "./styles";
@@ -20,6 +21,7 @@ type NewCardFormData = {
   tipo: number;
   validade: string;
   limite: string;
+  teto: string;
   conta: string;
 };
 
@@ -51,12 +53,17 @@ export const NewCard = ({
           validade: formatExpiryDate(card.expiresIn),
           limite:
             card.limit !== null ? formatCurrencyInput(Number(card.limit)) : "",
+          teto:
+            card.spendingCap !== null
+              ? formatCurrencyInput(Number(card.spendingCap))
+              : "",
           conta: card.bankAccountId ? String(card.bankAccountId) : "",
         }
       : {
           bandeira: CardFlag.Visa,
           tipo: CardType.Credito,
           limite: "",
+          teto: "",
           conta: "",
         },
   });
@@ -73,6 +80,8 @@ export const NewCard = ({
     validate: (value, formValues) =>
       Number(formValues.tipo) === CardType.Debito || !!value || requiredMessage,
   });
+
+  const teto = register("teto");
 
   const handleInvalid = useInvalidFormToast();
 
@@ -95,6 +104,8 @@ export const NewCard = ({
       limit: hasCredit
         ? Number(data.limite.replace(/\./g, "").replace(",", "."))
         : null,
+      spendingCap:
+        hasCredit && data.teto ? parseCurrencyInput(data.teto) : null,
       bankAccountId: data.conta ? Number(data.conta) : null,
     };
 
@@ -191,6 +202,25 @@ export const NewCard = ({
             limite.onChange(event);
           }}
         />
+      )}
+      {hasCredit && (
+        <>
+          <FormInput.Text
+            label="Teto de gastos no mês"
+            placeholder="Ex: 1.500,00"
+            inputMode="numeric"
+            error={errors.teto?.message}
+            {...teto}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => {
+              event.target.value = maskCurrency(event.target.value);
+              teto.onChange(event);
+            }}
+          />
+          <S.Hint>
+            Opcional. Quanto você quer gastar no crédito por mês neste cartão.
+            Avisamos quando chegar perto e quando passar.
+          </S.Hint>
+        </>
       )}
       {bankAccounts.length > 0 && (
         <>

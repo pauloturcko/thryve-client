@@ -4,12 +4,14 @@ export type CreateCardParams = {
   cardFlag: number;
   expiresIn: string;
   limit: number | null;
+  spendingCap: number | null;
   lastFourDigits: string;
   bankAccountId: number | null;
 };
 
 export type Card = {
   id: number;
+  spendingCap: string | null;
   userId: number;
   name: string;
   limit: string | null;
@@ -29,4 +31,22 @@ export type LoadAllCardsResponse = {
 
 export type UpdateCardParams = Partial<CreateCardParams> & {
   id: number;
+};
+
+export type CreditCardSummary = {
+  id: number;
+  name: string;
+  lastFourDigits: string;
+  cardFlag: number;
+  limit: string | null;
+  spendingCap: string | null;
+  monthSpent: string;
+  pendingTotal: string;
+};
+
+export type CreditSummary = {
+  month: string;
+  monthSpent: string;
+  pendingTotal: string;
+  cards: CreditCardSummary[];
 };
