@@ -1,5 +1,6 @@
 import { useExpensesList } from "@/hooks/useExpense";
 import { useIncomesList } from "@/hooks/useIncome";
+import { PaymentMethod } from "@/constants/enums/payment-method-enum";
 import { TransactionStatus } from "@/constants/enums/transaction-status-enum";
 import { currentMonth, shiftMonth } from "@/utils/date";
 import { sumAmounts } from "@/utils/parse";
@@ -128,6 +129,10 @@ export const useDashboardData = () => {
     counts: { incomes: incomes.length, expenses: expenses.length },
     balanceSeries,
     slices,
-    upcoming: pendingExpenses.slice(0, 3),
+    // Compra no crédito não vence no dia da compra, e sim na fatura (que o tile de cartões já mostra).
+    nextBill:
+      pendingExpenses.find(
+        (expense) => expense.paymentMethodId !== PaymentMethod.CartaoCredito
+      ) ?? null,
   };
 };

@@ -6,6 +6,7 @@ import {
   updateCardService,
 } from "@/services/configuracoes/CardService/card-service";
 import { getErrorMessage } from "@/utils/get-error-message";
+import { CREDIT_SUMMARY_QUERY_KEY } from "@/hooks/useCreditSummary";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const CARDS_QUERY_KEY = ["Settings-LoadAllCards"];
@@ -22,6 +23,7 @@ export function useCard() {
         message: "Cartão Salvo",
       });
       queryClient.invalidateQueries({ queryKey: CARDS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: CREDIT_SUMMARY_QUERY_KEY });
     },
     onError: (error) => {
       dispatchToast({
@@ -39,6 +41,7 @@ export function useCard() {
         message: "Cartão excluído",
       });
       queryClient.invalidateQueries({ queryKey: CARDS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: CREDIT_SUMMARY_QUERY_KEY });
     },
     onError: (error) => {
       dispatchToast({
@@ -56,6 +59,7 @@ export function useCard() {
         message: "Cartão atualizado",
       });
       queryClient.invalidateQueries({ queryKey: CARDS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: CREDIT_SUMMARY_QUERY_KEY });
     },
     onError: (error) => {
       dispatchToast({

@@ -12,8 +12,10 @@ import {
   Wallet01Icon,
 } from "@hugeicons/core-free-icons";
 import { MagicBento, MagicBentoItem } from "@/components/Organisms/MagicBento";
-import { formatDateBR, formatMonthLabel } from "@/utils/date";
+import { formatDateBR, formatMonthLabel, todayISO } from "@/utils/date";
 import { BalanceChart } from "./BalanceChart";
+import { CreditCardsTile } from "./CreditCardsTile";
+import { useCreditSummary } from "@/hooks/useCreditSummary";
 import { useDashboardData } from "./useDashboardData";
 import * as S from "./styles";
 import { useFormatCurrency } from "@/hooks/useFormatCurrency";
@@ -27,9 +29,12 @@ export const DashboardPage = () => {
   const formatCurrency = useFormatCurrency();
   const theme = useTheme();
   const router = useRouter();
-  const { month, totals, changes, counts, balanceSeries, slices, upcoming } =
+  const { month, totals, changes, counts, balanceSeries, slices, nextBill } =
     useDashboardData();
   const monthLabel = formatMonthLabel(month);
+  const creditSummary = useCreditSummary(month).data;
+  const hasCreditCards = !!creditSummary && creditSummary.cards.length > 0;
+  const nextBillDate = nextBill ? (nextBill.dueDate ?? nextBill.date) : null;
 
   const delta = (change: number | null, goodWhenUp: boolean) => {
     if (change === null)
@@ -172,10 +177,29 @@ export const DashboardPage = () => {
                   )
                 : "Tudo pago este mês"}
             </MagicBento.Note>
+            {nextBill && nextBillDate && (
+              <S.NextBill
+                $overdue={nextBillDate < todayISO()}
+                title={`${nextBill.description} · ${formatCurrency(Number(nextBill.amount))}`}
+              >
+                {nextBillDate < todayISO() ? "Venceu" : "Próxima"}:{" "}
+                <strong>{nextBill.description}</strong> ·{" "}
+                {formatDateBR(nextBillDate).slice(0, 5)}
+              </S.NextBill>
+            )}
           </MagicBento.Footer>
         </>
       ),
     },
+    ...(hasCreditCards
+      ? [
+          {
+            id: "credit",
+            colSpan: 2,
+            content: <CreditCardsTile summary={creditSummary!} />,
+          },
+        ]
+      : []),
     {
       id: "savings",
       background: theme.colors.accentCard,
@@ -205,7 +229,8 @@ export const DashboardPage = () => {
     },
     {
       id: "categories",
-      colSpan: 2,
+      // Sem cartão de crédito, ocupa a linha inteira para não sobrar buraco no grid.
+      colSpan: hasCreditCards ? 2 : 4,
       content: (
         <>
           <MagicBento.Header>
@@ -250,48 +275,6 @@ export const DashboardPage = () => {
                 ))}
               </S.Legend>
             </MagicBento.Footer>
-          )}
-        </>
-      ),
-    },
-    {
-      id: "upcoming",
-      colSpan: 2,
-      content: (
-        <>
-          <MagicBento.Header>
-            <span>Próximos vencimentos</span>
-            <S.HeaderNote>
-              {pluralize(counts.expenses, "gasto no mês", "gastos no mês")}
-            </S.HeaderNote>
-          </MagicBento.Header>
-          {upcoming.length === 0 ? (
-            <MagicBento.Note>Nada pendente. Bom trabalho.</MagicBento.Note>
-          ) : (
-            <S.Upcoming>
-              {upcoming.map((expense) => (
-                <li key={expense.id}>
-                  <S.DueDate>
-                    <strong>
-                      {(expense.dueDate ?? expense.date).slice(8, 10)}
-                    </strong>
-                    <span>
-                      {formatDateBR(expense.dueDate ?? expense.date).slice(
-                        3,
-                        5
-                      )}
-                    </span>
-                  </S.DueDate>
-                  <S.DueInfo>
-                    <span>{expense.description}</span>
-                    <small>{expense.category.name}</small>
-                  </S.DueInfo>
-                  <S.DueAmount>
-                    {formatCurrency(Number(expense.amount))}
-                  </S.DueAmount>
-                </li>
-              ))}
-            </S.Upcoming>
           )}
         </>
       ),
