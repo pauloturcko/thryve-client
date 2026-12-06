@@ -320,3 +320,19 @@ export const CapText = styled.p`
   font-variant-numeric: tabular-nums;
   color: ${({ theme }) => theme.colors.textSecondary};
 `;
+
+export const NextBill = styled.p<{ $overdue: boolean }>`
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: ${({ $overdue, theme }) =>
+    $overdue ? theme.colors.danger : theme.colors.textMuted};
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  strong {
+    font-weight: 600;
+    color: ${({ $overdue, theme }) =>
+      $overdue ? theme.colors.danger : theme.colors.textSecondary};
+  }
+`;
