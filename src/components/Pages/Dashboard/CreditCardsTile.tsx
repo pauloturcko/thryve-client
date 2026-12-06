@@ -33,7 +33,6 @@ export const CreditCardsTile = ({ summary }: CreditCardsTileProps) => {
     }))
     .filter(({ cap }) => cap && cap.level !== "ok");
 
-  const monthLabel = formatMonthLabel(summary.month).toLowerCase();
   const billLabel = formatMonthLabel(
     shiftMonth(summary.month, 1)
   ).toLowerCase();
@@ -74,8 +73,7 @@ export const CreditCardsTile = ({ summary }: CreditCardsTileProps) => {
           {formatCurrency(monthSpent)}
         </MagicBento.Figure>
         <MagicBento.Note>
-          No crédito em {monthLabel}, para pagar em {billLabel} · em aberto{" "}
-          {formatCurrency(pendingTotal)}
+          Fatura de {billLabel} · {formatCurrency(pendingTotal)} em aberto
         </MagicBento.Note>
         {card?.spendingCap && cap && (
           <S.CapMeter>
