@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "styled-components";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -13,6 +14,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import { MagicBento, MagicBentoItem } from "@/components/Organisms/MagicBento";
 import { formatDateBR, formatMonthLabel, todayISO } from "@/utils/date";
+import { EditableMoney } from "@/components/Atoms/EditableMoney";
+import { useBankAccount } from "@/hooks/useBankAccount";
 import { BalanceChart } from "./BalanceChart";
 import { CreditCardsTile } from "./CreditCardsTile";
 import { useCreditSummary } from "@/hooks/useCreditSummary";
@@ -29,12 +32,57 @@ export const DashboardPage = () => {
   const formatCurrency = useFormatCurrency();
   const theme = useTheme();
   const router = useRouter();
-  const { month, totals, changes, counts, balanceSeries, slices, nextBill } =
-    useDashboardData();
+  const { adjustBankAccountBalances } = useBankAccount();
+  const [isEditingBalance, setIsEditingBalance] = useState(false);
+  const {
+    month,
+    accounts,
+    totals,
+    changes,
+    counts,
+    balanceSeries,
+    slices,
+    nextBill,
+  } = useDashboardData();
   const monthLabel = formatMonthLabel(month);
   const creditSummary = useCreditSummary(month).data;
   const hasCreditCards = !!creditSummary && creditSummary.cards.length > 0;
   const nextBillDate = nextBill ? (nextBill.dueDate ?? nextBill.date) : null;
+
+  const adjustedAccount = accounts.reduce<
+    (typeof accounts)[number] | undefined
+  >(
+    (largest, account) =>
+      !largest || Number(account.balance) > Number(largest.balance)
+        ? account
+        : largest,
+    undefined
+  );
+  const adjustTotalBalance = (total: number) => {
+    if (!adjustedAccount) return;
+    const difference = total - totals.accountsBalance;
+    adjustBankAccountBalances.mutate([
+      {
+        id: adjustedAccount.id,
+        balance:
+          Math.round((Number(adjustedAccount.balance) + difference) * 100) /
+          100,
+      },
+    ]);
+  };
+
+  const balanceNote = () => {
+    if (accounts.length === 0)
+      return "Cadastre suas contas em Configurações › Contas";
+    if (isEditingBalance)
+      return accounts.length === 1
+        ? "Digite o saldo do extrato · Enter salva, Esc cancela"
+        : `A diferença vai para ${adjustedAccount?.name} · conta por conta em Configurações › Contas`;
+    return `${accounts.length === 1 ? accounts[0].name : pluralize(accounts.length, "conta", "contas")} · resultado de ${monthLabel.toLowerCase()}: ${signed(totals.monthResult)}`;
+  };
+
+  const signed = (value: number) =>
+    `${value > 0 ? "+" : ""}${formatCurrency(value)}`;
 
   const delta = (change: number | null, goodWhenUp: boolean) => {
     if (change === null)
@@ -57,7 +105,7 @@ export const DashboardPage = () => {
       content: (
         <>
           <MagicBento.Header>
-            <span>Saldo de {monthLabel.toLowerCase()}</span>
+            <span>Saldo em conta</span>
             <MagicBento.IconBadge $color={theme.colors.primaryText}>
               <HugeiconsIcon icon={Wallet01Icon} />
             </MagicBento.IconBadge>
@@ -65,13 +113,22 @@ export const DashboardPage = () => {
           <S.Hero>
             <MagicBento.Figure
               $size="xl"
-              $color={totals.balance < 0 ? theme.colors.danger : undefined}
+              $color={
+                totals.accountsBalance < 0 ? theme.colors.danger : undefined
+              }
             >
-              {formatCurrency(totals.balance)}
+              {accounts.length > 0 ? (
+                <EditableMoney
+                  value={totals.accountsBalance}
+                  label="Saldo em conta"
+                  onSave={adjustTotalBalance}
+                  onEditingChange={setIsEditingBalance}
+                />
+              ) : (
+                formatCurrency(totals.accountsBalance)
+              )}
             </MagicBento.Figure>
-            <MagicBento.Note>
-              Receitas menos gastos lançados no mês
-            </MagicBento.Note>
+            <MagicBento.Note>{balanceNote()}</MagicBento.Note>
           </S.Hero>
           <BalanceChart
             points={balanceSeries}

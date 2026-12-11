@@ -1,3 +1,4 @@
+import { useBankAccount } from "@/hooks/useBankAccount";
 import { useExpensesList } from "@/hooks/useExpense";
 import { useIncomesList } from "@/hooks/useIncome";
 import { PaymentMethod } from "@/constants/enums/payment-method-enum";
@@ -24,6 +25,14 @@ const daysInMonth = (month: string) => {
 
 const dayOf = (isoDate: string) => Number(isoDate.slice(8, 10));
 
+type Movement = {
+  amount: string;
+  date: string;
+  status: number;
+  bankAccountId: number;
+  paymentMethodId?: number | null;
+};
+
 const percentChange = (current: number, previous: number) =>
   previous > 0 ? Math.round(((current - previous) / previous) * 100) : null;
 
@@ -38,6 +47,10 @@ export const useDashboardData = () => {
 
   const expenses = expensesQuery.data ?? [];
   const incomes = incomesQuery.data ?? [];
+  const accounts = useBankAccount().loadAllBankAccounts.data ?? [];
+  const accountsBalance = sumAmounts(
+    accounts.map((account) => ({ amount: account.balance }))
+  );
 
   const totalExpenses = sumAmounts(expenses);
   const totalIncomes = sumAmounts(incomes);
@@ -45,27 +58,51 @@ export const useDashboardData = () => {
   const savingsRate =
     totalIncomes > 0 ? Math.max(0, balance / totalIncomes) : 0;
 
-  const pendingExpenses = expenses
-    .filter((expense) => expense.status === TransactionStatus.Pendente)
+  const pendingBills = expenses
+    .filter(
+      (expense) =>
+        expense.status === TransactionStatus.Pendente &&
+        expense.paymentMethodId !== PaymentMethod.CartaoCredito
+    )
     .sort((a, b) => (a.dueDate ?? a.date).localeCompare(b.dueDate ?? b.date));
-  const pendingTotal = sumAmounts(pendingExpenses);
+  const pendingTotal = sumAmounts(pendingBills);
 
   const today = new Date().getDate();
   const lastDay = daysInMonth(month);
   const visibleDays = Math.min(today, lastDay);
-  const dailyNet = new Array(lastDay + 1).fill(0);
-  incomes.forEach(
-    (income) => (dailyNet[dayOf(income.date)] += Number(income.amount))
+  const balanceDateOf = new Map(
+    accounts.map((account) => [account.id, account.balanceDate])
   );
-  expenses.forEach(
-    (expense) => (dailyNet[dayOf(expense.date)] -= Number(expense.amount))
-  );
+  const countsInBalance = (movement: Movement) => {
+    const balanceDate = balanceDateOf.get(movement.bankAccountId);
+    return (
+      movement.status === TransactionStatus.Pago &&
+      movement.paymentMethodId !== PaymentMethod.CartaoCredito &&
+      !!balanceDate &&
+      movement.date >= balanceDate
+    );
+  };
+
+  const effectAfterDay = new Array(lastDay + 2).fill(0);
+  incomes
+    .filter(countsInBalance)
+    .forEach(
+      (income) => (effectAfterDay[dayOf(income.date)] += Number(income.amount))
+    );
+  expenses
+    .filter(countsInBalance)
+    .forEach(
+      (expense) =>
+        (effectAfterDay[dayOf(expense.date)] -= Number(expense.amount))
+    );
 
   const balanceSeries: BalancePoint[] = [];
-  let running = 0;
-  for (let day = 1; day <= visibleDays; day++) {
-    running += dailyNet[day];
-    balanceSeries.push({ day, balance: running });
+  let laterEffect = effectAfterDay
+    .slice(visibleDays + 1)
+    .reduce((sum, value) => sum + value, 0);
+  for (let day = visibleDays; day >= 1; day--) {
+    balanceSeries.unshift({ day, balance: accountsBalance - laterEffect });
+    laterEffect += effectAfterDay[day];
   }
 
   const byCategory = new Map<number, CategorySlice>();
@@ -81,7 +118,6 @@ export const useDashboardData = () => {
     byCategory.set(expense.categoryId, slice);
   });
   const sorted = [...byCategory.values()].sort((a, b) => b.total - a.total);
-  // Com mais categorias que o limite, uma das vagas vira "Outras"
   const visibleCount = sorted.length > MAX_SLICES ? MAX_SLICES - 1 : MAX_SLICES;
   const top = sorted.slice(0, visibleCount);
   const rest = sorted
@@ -108,12 +144,14 @@ export const useDashboardData = () => {
   return {
     month,
     isLoading: expensesQuery.isLoading || incomesQuery.isLoading,
+    accounts,
     totals: {
       incomes: totalIncomes,
       expenses: totalExpenses,
-      balance,
+      accountsBalance,
+      monthResult: balance,
       pending: pendingTotal,
-      pendingCount: pendingExpenses.length,
+      pendingCount: pendingBills.length,
       savingsRate,
     },
     changes: {
@@ -129,10 +167,6 @@ export const useDashboardData = () => {
     counts: { incomes: incomes.length, expenses: expenses.length },
     balanceSeries,
     slices,
-    // Compra no crédito não vence no dia da compra, e sim na fatura (que o tile de cartões já mostra).
-    nextBill:
-      pendingExpenses.find(
-        (expense) => expense.paymentMethodId !== PaymentMethod.CartaoCredito
-      ) ?? null,
+    nextBill: pendingBills[0] ?? null,
   };
 };

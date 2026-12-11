@@ -41,7 +41,6 @@ export const BalanceChart = (props: BalanceChartProps) => {
   );
 };
 
-// Versão sem dependência do usuário logado, usada também na landing page.
 export const BalanceChartView = ({
   points,
   monthLabel,
@@ -98,7 +97,7 @@ export const BalanceChartView = ({
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           preserveAspectRatio="none"
           role="img"
-          aria-label={`Saldo acumulado em ${monthLabel}: ${formatValue(values[lastIndex])} no dia ${points[lastIndex].day}`}
+          aria-label={`Saldo em conta em ${monthLabel}: ${formatValue(values[lastIndex])} no dia ${points[lastIndex].day}`}
         >
           <defs>
             <linearGradient

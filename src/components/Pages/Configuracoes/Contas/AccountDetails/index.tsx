@@ -26,6 +26,10 @@ import { sumAmounts } from "@/utils/parse";
 import * as S from "./styles";
 import { useFormatCurrency } from "@/hooks/useFormatCurrency";
 import { Money } from "@/components/Atoms/Money";
+import { MoneyField } from "@/components/Atoms/EditableMoney";
+import { Coins } from "lucide-react";
+import { useState } from "react";
+import { useBankAccount } from "@/hooks/useBankAccount";
 
 const RECENT_TRANSACTIONS_LIMIT = 5;
 
@@ -126,6 +130,8 @@ export const AccountDetails = ({
   onDelete,
 }: AccountDetailsProps) => {
   const formatCurrency = useFormatCurrency();
+  const { adjustBankAccountBalances } = useBankAccount();
+  const [isAdjustingBalance, setIsAdjustingBalance] = useState(false);
   const today = todayISO();
   const month = currentMonth();
   const balance = Number(bankAccount.balance);
@@ -144,6 +150,13 @@ export const AccountDetails = ({
       <EntityDetailsHeader
         title={bankAccount.name}
         subtitle={AccountTypeLabels[bankAccount.accountType as AccountType]}
+        actions={[
+          {
+            label: "Ajustar saldo",
+            icon: <Coins size={16} />,
+            onClick: () => setIsAdjustingBalance(true),
+          },
+        ]}
         onEdit={onEdit}
         onDelete={onDelete}
       />
@@ -151,7 +164,20 @@ export const AccountDetails = ({
         stats={[
           {
             label: "Saldo atual",
-            value: formatCurrency(balance),
+            value: isAdjustingBalance ? (
+              <MoneyField
+                value={balance}
+                label={`Saldo de ${bankAccount.name}`}
+                onSave={(adjusted) =>
+                  adjustBankAccountBalances.mutate([
+                    { id: bankAccount.id, balance: adjusted },
+                  ])
+                }
+                onClose={() => setIsAdjustingBalance(false)}
+              />
+            ) : (
+              formatCurrency(balance)
+            ),
             negative: balance < 0,
           },
           {

@@ -84,7 +84,7 @@ export const Stat = styled.div<{ $negative: boolean }>`
   border: 1px solid ${({ theme }) => theme.colors.border};
   border-radius: 0.75rem;
 
-  span {
+  > span {
     font-size: 0.8rem;
     color: ${({ theme }) => theme.colors.textSecondary};
   }

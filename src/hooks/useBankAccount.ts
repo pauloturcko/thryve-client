@@ -1,5 +1,6 @@
 import { useToastContext } from "@/contexts/ToastContext";
 import {
+  adjustBankAccountBalanceService,
   createBankAccountService,
   deleteBankAccountService,
   loadBankAccountsService,
@@ -65,6 +66,24 @@ export function useBankAccount() {
     },
   });
 
+  const adjustBankAccountBalances = useMutation({
+    mutationFn: adjustBankAccountBalanceService.adjustBalances,
+    onSuccess: () => {
+      dispatchToast({
+        type: "success",
+        message: "Saldo ajustado",
+      });
+      queryClient.invalidateQueries({ queryKey: BANK_ACCOUNTS_QUERY_KEY });
+    },
+    onError: (error) => {
+      dispatchToast({
+        type: "error",
+        message: getErrorMessage(error, "Erro ao ajustar o saldo"),
+      });
+      queryClient.invalidateQueries({ queryKey: BANK_ACCOUNTS_QUERY_KEY });
+    },
+  });
+
   const loadAllBankAccounts = useQuery({
     queryKey: BANK_ACCOUNTS_QUERY_KEY,
     queryFn: loadBankAccountsService.loadAll,
@@ -74,6 +93,7 @@ export function useBankAccount() {
     createBankAccount,
     deleteBankAccount,
     updateBankAccount,
+    adjustBankAccountBalances,
     loadAllBankAccounts,
   };
 }

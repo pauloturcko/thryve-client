@@ -7,7 +7,6 @@ import {
 } from "@/constants/enums/account-type-enum";
 import { useBankAccount } from "@/hooks/useBankAccount";
 import { BankAccount } from "@/services/configuracoes/BankAccountService/types";
-import { formatCurrencyInput } from "@/utils/format";
 import { maskCurrency } from "@/utils/masks";
 import { ChangeEvent } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
@@ -42,7 +41,6 @@ export const NewBankAccount = ({
       ? {
           nome: bankAccount.name,
           tipo: bankAccount.accountType,
-          saldo: formatCurrencyInput(Number(bankAccount.balance)),
         }
       : { tipo: AccountType.ContaDigital },
   });
@@ -59,12 +57,17 @@ export const NewBankAccount = ({
     const payload = {
       name: data.nome,
       accountType: Number(data.tipo),
-      balance: Number(data.saldo.replace(/\./g, "").replace(",", ".")) || 0,
+      balance:
+        Number((data.saldo ?? "").replace(/\./g, "").replace(",", ".")) || 0,
     };
 
     if (isEditMode && bankAccount) {
       updateBankAccount.mutate(
-        { id: bankAccount.id, ...payload },
+        {
+          id: bankAccount.id,
+          name: payload.name,
+          accountType: payload.accountType,
+        },
         { onSuccess: () => onClose() }
       );
       return;
@@ -99,17 +102,19 @@ export const NewBankAccount = ({
           />
         )}
       />
-      <FormInput.Text
-        label="Saldo"
-        placeholder="Ex: 1.500,00"
-        inputMode="numeric"
-        error={errors.saldo?.message}
-        {...saldo}
-        onChange={(event: ChangeEvent<HTMLInputElement>) => {
-          event.target.value = maskCurrency(event.target.value);
-          saldo.onChange(event);
-        }}
-      />
+      {!isEditMode && (
+        <FormInput.Text
+          label="Saldo"
+          placeholder="Ex: 1.500,00"
+          inputMode="numeric"
+          error={errors.saldo?.message}
+          {...saldo}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => {
+            event.target.value = maskCurrency(event.target.value);
+            saldo.onChange(event);
+          }}
+        />
+      )}
       <S.Actions>
         <Button type="submit">{isEditMode ? "Atualizar" : "Salvar"}</Button>
         <Button
