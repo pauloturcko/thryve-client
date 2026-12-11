@@ -100,6 +100,7 @@ export const ContasPage = () => {
       details={
         selectedAccount && (
           <AccountDetails
+            key={selectedAccount.id}
             bankAccount={selectedAccount}
             expenses={(loadExpenses.data ?? []).filter(belongsToSelected)}
             incomes={(loadIncomes.data ?? []).filter(belongsToSelected)}

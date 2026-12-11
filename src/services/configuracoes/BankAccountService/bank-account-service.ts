@@ -1,6 +1,7 @@
 import { http } from "@/http/http";
 import { todayISO } from "@/utils/date";
 import {
+  AdjustBankAccountBalanceParams,
   CreateBankAccountParams,
   BankAccount,
   LoadAllBankAccountsResponse,
@@ -13,8 +14,6 @@ export const createBankAccountService = {
     accountType,
     balance,
   }: CreateBankAccountParams) =>
-    // balanceDate: o saldo informado vale a partir de hoje na data local de quem cadastra. A API roda em UTC e,
-    // sem isso, uma conta cadastrada à noite ficava com a data do dia seguinte e ignorava os gastos do dia.
     http.post("/bank-accounts/register", {
       name,
       accountType,
@@ -40,4 +39,12 @@ export const deleteBankAccountService = {
 export const updateBankAccountService = {
   updateBankAccount: ({ id, ...fields }: UpdateBankAccountParams) =>
     http.patch("/bank-accounts/update", { id, ...fields }),
+};
+
+export const adjustBankAccountBalanceService = {
+  adjustBalances: async (adjustments: AdjustBankAccountBalanceParams[]) => {
+    for (const { id, balance } of adjustments) {
+      await http.patch("/bank-accounts/adjust-balance", { id, balance });
+    }
+  },
 };

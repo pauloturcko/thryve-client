@@ -2,9 +2,16 @@ import { SquarePen, Trash2 } from "lucide-react";
 import { ReactNode } from "react";
 import * as S from "./styles";
 
+type EntityDetailsAction = {
+  label: string;
+  icon: ReactNode;
+  onClick: () => void;
+};
+
 type EntityDetailsHeaderProps = {
   title: string;
   subtitle?: ReactNode;
+  actions?: EntityDetailsAction[];
   onEdit: () => void;
   onDelete: () => void;
 };
@@ -12,6 +19,7 @@ type EntityDetailsHeaderProps = {
 export const EntityDetailsHeader = ({
   title,
   subtitle,
+  actions = [],
   onEdit,
   onDelete,
 }: EntityDetailsHeaderProps) => (
@@ -21,6 +29,15 @@ export const EntityDetailsHeader = ({
       {subtitle && <p>{subtitle}</p>}
     </S.Heading>
     <S.Actions>
+      {actions.map(({ label, icon, onClick }) => (
+        <S.ActionButton
+          key={label}
+          type="button"
+          onClick={onClick}
+        >
+          {icon} {label}
+        </S.ActionButton>
+      ))}
       <S.ActionButton
         type="button"
         onClick={onEdit}
@@ -40,7 +57,7 @@ export const EntityDetailsHeader = ({
 
 type EntityStat = {
   label: string;
-  value: string;
+  value: ReactNode;
   negative?: boolean;
 };
 

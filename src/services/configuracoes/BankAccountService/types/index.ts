@@ -10,7 +10,6 @@ export type BankAccount = {
   name: string;
   accountType: number;
   balance: string;
-  // Data em que o saldo informado vale (AAAA-MM-DD); lançamentos a partir dela mexem no saldo.
   balanceDate: string;
 };
 
@@ -20,4 +19,9 @@ export type LoadAllBankAccountsResponse = {
 
 export type UpdateBankAccountParams = Partial<CreateBankAccountParams> & {
   id: number;
+};
+
+export type AdjustBankAccountBalanceParams = {
+  id: number;
+  balance: number;
 };
